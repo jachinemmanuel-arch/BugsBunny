@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Summer Study Dashboard</title>
+<style>
+:root {
+  --bg:#f4f5fb; --card:#ffffff; --text:#20243a; --muted:#777b91;
+  --accent:#7664e8; --accent2:#e9e5ff; --border:#e5e7f0;
+  --green:#30a878; --shadow:0 5px 20px rgba(35,35,80,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:var(--card);padding:25px 18px;border-right:1px solid var(--border);position:sticky;top:0;height:100vh}
+.logo{font-size:22px;font-weight:800;margin:5px 8px 30px}
+.logo span{color:var(--accent)}
+.nav button{width:100%;padding:13px;border:0;background:transparent;text-align:left;border-radius:12px;font-size:15px;color:var(--muted);cursor:pointer;margin:3px 0}
+.nav button.active,.nav button:hover{background:var(--accent2);color:var(--accent);font-weight:700}
+.sidebar-bottom{position:absolute;bottom:25px;font-size:12px;color:var(--muted);padding:10px}
+main{flex:1;padding:35px;max-width:1450px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}
+h1{margin:0;font-size:30px}
+.subtitle{color:var(--muted);margin-top:7px}
+.badge{background:var(--accent2);color:var(--accent);padding:9px 14px;border-radius:20px;font-size:13px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;margin:20px 0}
+.card{background:var(--card);padding:22px;border-radius:18px;box-shadow:var(--shadow);border:1px solid var(--border)}
+.stat-label{font-size:13px;color:var(--muted)}
+.stat-value{font-size:28px;font-weight:800;margin:10px 0}
+.stat-note{font-size:12px;color:var(--muted)}
+.hero{background:linear-gradient(120deg,#7664e8,#9b88f6);color:white;border-radius:20px;padding:27px;margin-bottom:22px}
+.hero h2{font-size:25px;margin:0 0 8px}
+.hero p{margin:0;opacity:.9}
+.section{display:none}
+.section.active{display:block}
+h2{margin-top:0}
+h3{font-size:17px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select,button{font:inherit}
+select{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.btn{border:0;border-radius:10px;padding:10px 15px;background:var(--accent);color:white;cursor:pointer;font-weight:600}
+.btn:hover{opacity:.85}
+.btn.light{background:var(--accent2);color:var(--accent)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{padding:13px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:14px}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+td:first-child{font-weight:600;white-space:nowrap}
+tr.done td{opacity:.5;text-decoration:line-through}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.progress{height:10px;background:#e9e9f2;border-radius:20px;overflow:hidden;margin-top:12px}
+.progress div{height:100%;background:var(--accent);border-radius:20px;transition:width .3s}
+.daybuttons{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.daybuttons button{border:1px solid var(--border);background:var(--card);padding:9px 14px;border-radius:10px;cursor:pointer}
+.daybuttons button.active{background:var(--accent);color:white;border-color:var(--accent)}
+.task{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+.task span{flex:1}
+.task.done span{text-decoration:line-through;opacity:.55}
+.phase{border-left:4px solid var(--accent);padding-left:18px;margin:20px 0}
+.phase small{color:var(--muted)}
+.habit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.habit{background:var(--bg);border-radius:12px;padding:15px;display:flex;align-items:center;gap:12px}
+.habit span{flex:1}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+@media(max-width:900px){
+.sidebar{width:190px}
+.grid{grid-template-columns:repeat(2,1fr)}
+main{padding:22px}
+}
+@media(max-width:650px){
+.layout{display:block}
+.sidebar{width:100%;height:auto;position:relative;padding:14px}
+.logo{margin:5px 8px 10px}
+.nav{display:flex;overflow-x:auto}
+.nav button{white-space:nowrap;width:auto;padding:10px}
+.sidebar-bottom{display:none}
+main{padding:16px}
+header{align-items:flex-start;flex-direction:column}
+.grid{grid-template-columns:repeat(2,1fr);gap:10px}
+.card{padding:16px}
+.habit-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">☀️ Summer<span>Flow</span></div>
+  <div class="nav">
+    <button class="active" onclick="showPage('today',this)">🏠 Dashboard</button>
+    <button onclick="showPage('weekly',this)">📅 Weekly schedule</button>
+    <button onclick="showPage('roadmap',this)">🎯 Roadmap</button>
+    <button onclick="showPage('habits',this)">✅ Habits</button>
+  </div>
+  <div class="sidebar-bottom">Summer holidays 2026–27<br>30 Nov – 25 Jan</div>
+</aside>
+
+<main>
+<header>
+  <div>
+    <h1 id="pageTitle">Summer Dashboard</h1>
+    <div class="subtitle">Build good habits. Get ahead. Enjoy your holidays.</div>
+  </div>
+  <div class="badge">☀️ Summer 2026–27</div>
+</header>
+
+<div class="hero">
+  <h2>Make this summer count.</h2>
+  <p>Consistency beats perfection. One day at a time.</p>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="stat-label">Study target</div>
+    <div class="stat-value">5–6 hrs</div>
+    <div class="stat-note">Daily Monday–Saturday</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Gym</div>
+    <div class="stat-value">3 days</div>
+    <div class="stat-note">Monday · Wednesday · Saturday</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Holiday length</div>
+    <div class="stat-value">8 weeks</div>
+    <div class="stat-note">Year 11 revision + Year 12 preview</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Daily start</div>
+    <div class="stat-value">6:15 AM</div>
+    <div class="stat-note">Bible + prayer</div>
+  </div>
+</div>
+
+<!-- TODAY -->
+<div id="today" class="section active">
+  <div class="card">
+    <div class="row">
+      <h2 style="margin:0">Your daily schedule</h2>
+      <select id="daySelect" onchange="renderDay()">
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+      </select>
+    </div>
+    <p class="subtitle">Tick each activity as you complete it. Your progress is saved.</p>
+    <div id="daySchedule"></div>
+    <div class="progress"><div id="dayProgress" style="width:0%"></div></div>
+    <p id="dayProgressText" class="stat-note"></p>
+    <button class="btn light" onclick="resetDay()">Reset this day</button>
+  </div>
+</div>
+
+<!-- WEEKLY -->
+<div id="weekly" class="section">
+  <div class="card">
+    <h2>Weekly subject rotation</h2>
+    <p class="subtitle">Specialist Maths is your highest priority.</p>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Day</th><th>Block 1</th><th>Block 2</th><th>Block 3</th><th>Block 4</th><th>Block 5</th><th>Block 6</th></tr></thead>
+      <tbody>
+        <tr><td>Monday</td><td>Specialist</td><td>Methods</td><td>Physics</td><td>Spec review</td><td>Specialist</td><td>Physics</td></tr>
+        <tr><td>Tuesday</td><td>Specialist</td><td>Engineering</td><td>Methods</td><td>English</td><td>Specialist</td><td>Engineering</td></tr>
+        <tr><td>Wednesday</td><td>Specialist</td><td>Physics</td><td>Methods</td><td>Spec review</td><td>Physics</td><td>Specialist</td></tr>
+        <tr><td>Thursday</td><td>Specialist</td><td>Engineering</td><td>English</td><td>Methods</td><td>Specialist</td><td>Engineering</td></tr>
+        <tr><td>Friday</td><td>Specialist</td><td>Methods</td><td>Physics</td><td>English</td><td>Specialist</td><td>Weak topic</td></tr>
+        <tr><td>Saturday</td><td>Specialist</td><td>Methods</td><td>Physics/Eng</td><td>Review</td><td>Catch-up</td><td>Year 12 preview</td></tr>
+        <tr><td>Sunday</td><td colspan="6">Rest · Church · Family · Optional basketball</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>📘 Specialist Maths</h3><p>Daily practice. Focus on difficult concepts and problem solving.</p></div>
+    <div class="card"><h3>📗 Mathematical Methods</h3><p>Rebuild foundations and practise functions, calculus and modelling.</p></div>
+    <div class="card"><h3>🔬 Physics</h3><p>Review concepts, equations, data analysis and problem solving.</p></div>
+    <div class="card"><h3>⚙️ Engineering</h3><p>Revise mechanics, structures and fundamental engineering concepts.</p></div>
+    <div class="card"><h3>✍️ English</h3><p>Analytical writing, vocabulary, structure and reading.</p></div>
+    <div class="card"><h3>🚀 Year 12 preview</h3><p>Build familiarity with upcoming topics without burning out.</p></div>
+  </div>
+</div>
+
+<!-- ROADMAP -->
+<div id="roadmap" class="section">
+  <div class="card">
+    <h2>8-week roadmap</h2>
+    <p class="subtitle">A gradual plan to prepare for Year 12.</p>
+
+    <div class="phase">
+      <h3>Phase 1 — Reset & Rebuild</h3>
+      <small>30 November – 13 December</small>
+      <p>Revisit Year 11, identify gaps and rebuild foundations.</p>
+      <div id="phase1"></div>
+    </div>
+
+    <div class="phase">
+      <h3>Phase 2 — Build Foundations</h3>
+      <small>14 December – 27 December</small>
+      <p>Strengthen difficult topics and develop confidence.</p>
+      <div id="phase2"></div>
+    </div>
+
+    <div class="phase">
+      <h3>Phase 3 — Level Up</h3>
+      <small>28 December – 10 January</small>
+      <p>Try harder problems, mixed-topic questions and timed practice.</p>
+      <div id="phase3"></div>
+    </div>
+
+    <div class="phase">
+      <h3>Phase 4 — Year 12 Preparation</h3>
+      <small>11 January – 25 January</small>
+      <p>Preview Year 12 content, organise resources and prepare for school.</p>
+      <div id="phase4"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HABITS -->
+<div id="habits" class="section">
+  <div class="card">
+    <h2>Daily habits</h2>
+    <p class="subtitle">A daily checklist. Reset when you start a new day.</p>
+    <div class="habit-grid" id="habitList"></div>
+    <div class="progress"><div id="habitProgress" style="width:0%"></div></div>
+    <p id="habitProgressText" class="stat-note"></p>
+    <button class="btn" onclick="resetHabits()">Reset habits</button>
+  </div>
+</div>
+
+<footer>SummerFlow · Your holidays, organised.</footer>
+</main>
+</div>
+
+<script>
+const schedules = {
+Monday:[
+["6:15–6:45","Bible reading & prayer"],
+["6:45–7:15","Breakfast & get ready"],
+["7:15–7:45","Pack & prepare"],
+["7:45–8:00","Travel to library"],
+["8:00–9:00","Study block 1"],
+["9:00–9:10","Break"],
+["9:10–10:10","Study block 2"],
+["10:10–10:25","Break"],
+["10:25–11:25","Study block 3"],
+["11:25–11:35","Break"],
+["11:35–12:00","Light study block 4"],
+["12:00–12:15","Travel home"],
+["12:15–1:00","Lunch"],
+["1:00–1:30","Rest"],
+["1:30–2:30","Study block 5"],
+["2:30–3:00","Break"],
+["3:00–4:00","Study block 6"],
+["4:00–4:30","Snack & rest"],
+["4:30–6:15","Gym"],
+["6:15–7:00","Shower & recovery"],
+["7:00–8:00","Cooking & dinner"],
+["8:00–9:30","Gaming / chill"],
+["9:30–10:00","Wind down"],
+["10:00","Sleep"]
+],
+Tuesday:[
+["6:15–6:45","Bible reading & prayer"],
+["6:45–7:15","Breakfast & get ready"],
+["7:15–7:45","Pack & prepare"],
+["7:45–8:00","Travel to library"],
+["8:00–9:00","Study block 1"],
+["9:00–9:10","Break"],
+["9:10–10:10","Study block 2"],
+["10:10–10:25","Break"],
+["10:25–11:25","Study block 3"],
+["11:25–11:35","Break"],
+["11:35–12:00","Light study block 4"],
+["12:00–12:15","Travel home"],
+["12:15–1:00","Lunch"],
+["1:00–1:30","Rest"],
+["1:30–2:30","Study block 5"],
+["2:30–3:00","Break"],
+["3:00–4:00","Study block 6"],
+["4:00–5:00","Basketball / free time"],
+["5:00–6:00","Cooking"],
+["6:00–7:00","Dinner"],
+["7:00–9:00","Gaming / friends / movies"],
+["9:00–9:30","Reading"],
+["9:30–10:00","Wind down"],
+["10:00","Sleep"]
+],
+Wednesday:[
+["6:15–6:45","Bible reading & prayer"],
+["6:45–7:15","Breakfast & get ready"],
+["7:15–7:45","Pack & prepare"],
+["7:45–8:00","Travel to library"],
+["8:00–9:00","Study block 1"],
+["9:00–9:10","Break"],
+["9:10–10:10","Study block 2"],
+["10:10–10:25","Break"],
+["10:25–11:25","Study block 3"],
+["11:25–11:35","Break"],
+["11:35–12:00","Light study block 4"],
+["12:00–12:15","Travel home"],
+["12:15–1:00","Lunch"],
+["1:00–1:30","Rest"],
+["1:30–2:30","Study block 5"],
+["2:30–3:00","Break"],
+["3:00–4:00","Study block 6"],
+["4:00–4:30","Snack & rest"],
+["4:30–6:15","Gym"],
+["6:15–7:00","Shower & recovery"],
+["7:00–8:00","Cooking & dinner"],
+["8:00–9:30","Gaming / chill"],
+["9:30–10:00","Wind down"],
+["10:00","Sleep"]
+],
+Thursday:[
+["6:15–6:45","Bible reading & prayer"],
+["6:45–7:15","Breakfast & get ready"],
+["7:15–7:45","Pack & prepare"],
+["7:45–8:00","Travel to library"],
+["8:00–9:00","Study block 1"],
+["9:00–9:10","Break"],
+["9:10–10:10","Study block 2"],
+["10:10–10:25","Break"],
+["10:25–11:25","Study block 3"],
+["11:25–11:35","Break"],
+["11:35–12:00","Light study block 4"],
+["12:00–12:15","Travel home"],
+["12:15–1:00","Lunch"],
+["1:00–1:30","Rest"],
+["1:30–2:30","Study block 5"],
+["2:30–3:00","Break"],
+["3:00–4:00","Study block 6"],
+["4:00–5:00","Basketball / free time"],
+["5:00–6:00","Cooking"],
+["6:00–7:00","Dinner"],
+["7:00–9:00","Gaming / friends / movies"],
+["9:00–9:30","Reading"],
+["9:30–10:00","Wind down"],
+["10:00","Sleep"]
+],
+Friday:[
+["6:15–6:45","Bible reading & prayer"],
+["6:45–7:15","Breakfast & get ready"],
+["7:15–7:45","Pack & prepare"],
+["7:45–8:00","Travel to library"],
+["8:00–9:00","Study block 1"],
+["9:00–9:10","Break"],
+["9:10–10:10","Study block 2"],
+["10:10–10:25","Break"],
+["10:25–11:25","Study block 3"],
+["11:25–11:35","Break"],
+["11:35–12:00","Light study block 4"],
+["12:00–12:15","Travel home"],
+["12:15–1:00","Lunch"],
+["1:00–1:30","Rest"],
+["1:30–2:30","Study block 5"],
+["2:30–3:00","Break"],
+["3:00–4:00","Study block 6"],
+["4:00–5:00","Basketball / free time"],
+["5:00–6:00","Cooking"],
+["6:00–7:00","Dinner"],
+["7:00–9:00","Gaming / friends / movies"],
+["9:00–9:30","Reading"],
+["9:30–10:00","Wind down"],
+["10:00","Sleep"]
+],
+Saturday:[
+["6:30–7:00","Bible reading & prayer"],
+["7:00–7:30","Breakfast & get ready"],
+["7:30–8:00","Pack & prepare"],
+["8:00–8:15","Travel to library"],
+["8:15–9:15","Study block 1"],
+["9:15–9:25","Break"],
+["9:25–10:25","Study block 2"],
+["10:25–10:40","Break"],
+["10:40–11:40","Study block 3"],
+["11:40–11:50","Break"],
+["11:50–12:15","Light study block 4"],
+["12:15–1:00","Lunch"],
+["1:00–1:30","Rest"],
+["1:30–2:30","Study block 5"],
+["2:30–3:00","Break"],
+["3:00–4:00","Study block 6"],
+["4:00–4:30","Snack & rest"],
+["4:30–6:15","Gym"],
+["6:15–7:00","Shower & recovery"],
+["7:00–8:00","Cooking & dinner"],
+["8:00–9:30","Gaming / chill"],
+["9:30–10:00","Wind down"],
+["10:00","Sleep"]
+],
+Sunday:[
+["6:30–7:00","Bible reading & prayer"],
+["7:00–8:00","Breakfast & get ready"],
+["Morning","Church"],
+["1:30–2:30","Lunch & rest"],
+["2:30–4:30","Free time / family"],
+["4:30–5:30","Optional basketball"],
+["5:30–6:30","Cooking & dinner"],
+["6:30–9:00","Relax / gaming / movie"],
+["9:00–10:00","Wind down"],
+["10:00","Sleep"]
+]
+};
+
+const phaseTasks={
+phase1:["Review Year 11 Specialist foundations","Identify weak Methods topics","Review Physics fundamentals","Organise notes and resources"],
+phase2:["Practise challenging Specialist questions","Strengthen Engineering fundamentals","Practise English analytical paragraphs","Review Physics equations"],
+phase3:["Mixed-topic Specialist practice","Methods modelling questions","Physics problem-solving","Timed practice sessions"],
+phase4:["Preview Year 12 topics","Organise Year 12 folders","Review weak areas","Prepare school supplies and routine"]
+};
+
+const habits=["Bible reading & prayer","Study completed","Gym / movement","Basketball / activity","Cook or help cook","Drink water regularly","Keep sleep routine","Take proper breaks"];
+
+function getData(key,defaultValue){
+  try{return JSON.parse(localStorage.getItem(key))||defaultValue}
+  catch(e){return defaultValue}
+}
+function save(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function showPage(id,button){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  const titles={today:"Summer Dashboard",weekly:"Weekly schedule",roadmap:"Holiday roadmap",habits:"Habit tracker"};
+  document.getElementById("pageTitle").textContent=titles[id];
+}
+function renderDay(){
+  const day=document.getElementById("daySelect").value;
+  const data=schedules[day];
+  const checks=getData("scheduleChecks",{});
+  const checked=checks[day]||[];
+  let html='<div class="table-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Done</th></tr></thead><tbody>';
+  data.forEach((item,i)=>{
+    html+=`<tr class="${checked.includes(i)?'done':''}">
+      <td>${item[0]}</td><td>${item[1]}</td>
+      <td><input type="checkbox" ${checked.includes(i)?'checked':''} onchange="toggleSchedule(${i},this)"></td>
+    </tr>`;
+  });
+  html+='</tbody></table></div>';
+  document.getElementById("daySchedule").innerHTML=html;
+  updateDayProgress();
+}
+function toggleSchedule(i,el){
+  const day=document.getElementById("daySelect").value;
+  const checks=getData("scheduleChecks",{});
+  checks[day]=checks[day]||[];
+  if(el.checked&&!checks[day].includes(i))checks[day].push(i);
+  if(!el.checked)checks[day]=checks[day].filter(x=>x!==i);
+  save("scheduleChecks",checks);
+  renderDay();
+}
+function updateDayProgress(){
+  const day=document.getElementById("daySelect").value;
+  const checks=getData("scheduleChecks",{});
+  const count=(checks[day]||[]).length;
+  const total=schedules[day].length;
+  const pct=Math.round(count/total*100);
+  document.getElementById("dayProgress").style.width=pct+"%";
+  document.getElementById("dayProgressText").textContent=count+" of "+total+" activities completed · "+pct+"%";
+}
+function resetDay(){
+  const day=document.getElementById("daySelect").value;
+  const checks=getData("scheduleChecks",{});
+  delete checks[day];
+  save("scheduleChecks",checks);
+  renderDay();
+}
+
+function renderPhases(){
+  Object.keys(phaseTasks).forEach(id=>{
+    const saved=getData("phaseChecks",{});
+    const tasks=phaseTasks[id];
+    document.getElementById(id).innerHTML=tasks.map((t,i)=>`
+      <div class="task ${saved[id]?.includes(i)?'done':''}">
+        <input type="checkbox" ${saved[id]?.includes(i)?'checked':''} onchange="togglePhase('${id}',${i},this)">
+        <span>${t}</span>
+      </div>`).join("");
+  });
+}
+function togglePhase(id,i,el){
+  const saved=getData("phaseChecks",{});
+  saved[id]=saved[id]||[];
+  if(el.checked&&!saved[id].includes(i))saved[id].push(i);
+  if(!el.checked)saved[id]=saved[id].filter(x=>x!==i);
+  save("phaseChecks",saved);
+  renderPhases();
+}
+
+function renderHabits(){
+  const saved=getData("habitChecks",[]);
+  document.getElementById("habitList").innerHTML=habits.map((h,i)=>`
+    <label class="habit">
+      <input type="checkbox" ${saved.includes(i)?'checked':''} onchange="toggleHabit(${i},this)">
+      <span>${h}</span>
+    </label>`).join("");
+  updateHabitProgress();
+}
+function toggleHabit(i,el){
+  let saved=getData("habitChecks",[]);
+  if(el.checked&&!saved.includes(i))saved.push(i);
+  if(!el.checked)saved=saved.filter(x=>x!==i);
+  save("habitChecks",saved);
+  renderHabits();
+}
+function updateHabitProgress(){
+  const saved=getData("habitChecks",[]);
+  const pct=Math.round(saved.length/habits.length*100);
+  document.getElementById("habitProgress").style.width=pct+"%";
+  document.getElementById("habitProgressText").textContent=saved.length+" of "+habits.length+" habits completed · "+pct+"%";
+}
+function resetHabits(){
+  save("habitChecks",[]);
+  renderHabits();
+}
+
+renderDay();
+renderPhases();
+renderHabits();
+</script>
+</body>
+</html>
