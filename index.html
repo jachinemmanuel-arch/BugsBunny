@@ -91,6 +91,7 @@ header{align-items:flex-start;flex-direction:column}
   <div class="nav">
     <button class="active" onclick="showPage('today',this)">🏠 Dashboard</button>
     <button onclick="showPage('weekly',this)">📅 Weekly schedule</button>
+    <button onclick="showPage('review',this)">📊 Weekly Review</button>
     <button onclick="showPage('roadmap',this)">🎯 Roadmap</button>
     <button onclick="showPage('habits',this)">✅ Habits</button>
   </div>
@@ -139,7 +140,7 @@ header{align-items:flex-start;flex-direction:column}
   <div class="card">
     <div class="row">
       <h2 style="margin:0">Your daily schedule</h2>
-      <select id="daySelect" onchange="renderDay()">
+      <input type="date" id="dateSelect" onchange="renderDay()">
         <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
         <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
       </select>
@@ -181,7 +182,29 @@ header{align-items:flex-start;flex-direction:column}
     <div class="card"><h3>🚀 Year 12 preview</h3><p>Build familiarity with upcoming topics without burning out.</p></div>
   </div>
 </div>
-
+<!-- WEEKLY REVIEW -->
+<div id="review" class="section">
+  <div class="card">
+    <h2>📊 Your Weekly Review</h2>
+    <p class="subtitle">See everything you've completed this week.</p>
+    <div class="row">
+      <button class="btn light" onclick="changeWeek(-1)">← Previous week</button>
+      <button class="btn light" onclick="changeWeek(1)">Next week →</button>
+    </div>
+    <h3 id="weekTitle"></h3>
+    <div class="grid">
+      <div class="card">
+        <div class="stat-label">Activities completed</div>
+        <div class="stat-value" id="weekDone">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Completion rate</div>
+        <div class="stat-value" id="weekPercent">0%</div>
+      </div>
+    </div>
+    <div id="weekDays"></div>
+  </div>
+</div>
 <!-- ROADMAP -->
 <div id="roadmap" class="section">
   <div class="card">
@@ -420,6 +443,7 @@ function getData(key,defaultValue){
 }
 function save(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function showPage(id,button){
+  if(id==="review") renderWeeklyReview();
   document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
@@ -427,48 +451,140 @@ function showPage(id,button){
   const titles={today:"Summer Dashboard",weekly:"Weekly schedule",roadmap:"Holiday roadmap",habits:"Habit tracker"};
   document.getElementById("pageTitle").textContent=titles[id];
 }
+function localDate(d) {
+  const y=d.getFullYear();
+  const m=String(d.getMonth()+1).padStart(2,"0");
+  const day=String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+
+function selectedDate() {
+  return document.getElementById("dateSelect").value;
+}
+
 function renderDay(){
-  const day=document.getElementById("daySelect").value;
+  const date=selectedDate();
+  if(!date) return;
+
+  const day=new Date(date+"T12:00:00")
+    .toLocaleDateString("en-AU",{weekday:"long"});
+
   const data=schedules[day];
   const checks=getData("scheduleChecks",{});
-  const checked=checks[day]||[];
+  const checked=checks[date]||[];
+
   let html='<div class="table-wrap"><table><thead><tr><th>Time</th><th>Activity</th><th>Done</th></tr></thead><tbody>';
+
   data.forEach((item,i)=>{
     html+=`<tr class="${checked.includes(i)?'done':''}">
-      <td>${item[0]}</td><td>${item[1]}</td>
-      <td><input type="checkbox" ${checked.includes(i)?'checked':''} onchange="toggleSchedule(${i},this)"></td>
+      <td>${item[0]}</td>
+      <td>${item[1]}</td>
+      <td><input type="checkbox" ${checked.includes(i)?'checked':''}
+      onchange="toggleSchedule(${i},this)"></td>
     </tr>`;
   });
+
   html+='</tbody></table></div>';
   document.getElementById("daySchedule").innerHTML=html;
   updateDayProgress();
 }
+
 function toggleSchedule(i,el){
-  const day=document.getElementById("daySelect").value;
+  const date=selectedDate();
   const checks=getData("scheduleChecks",{});
-  checks[day]=checks[day]||[];
-  if(el.checked&&!checks[day].includes(i))checks[day].push(i);
-  if(!el.checked)checks[day]=checks[day].filter(x=>x!==i);
+  checks[date]=checks[date]||[];
+
+  if(el.checked&&!checks[date].includes(i))
+    checks[date].push(i);
+
+  if(!el.checked)
+    checks[date]=checks[date].filter(x=>x!==i);
+
   save("scheduleChecks",checks);
   renderDay();
-}
-function updateDayProgress(){
-  const day=document.getElementById("daySelect").value;
-  const checks=getData("scheduleChecks",{});
-  const count=(checks[day]||[]).length;
-  const total=schedules[day].length;
-  const pct=Math.round(count/total*100);
-  document.getElementById("dayProgress").style.width=pct+"%";
-  document.getElementById("dayProgressText").textContent=count+" of "+total+" activities completed · "+pct+"%";
-}
-function resetDay(){
-  const day=document.getElementById("daySelect").value;
-  const checks=getData("scheduleChecks",{});
-  delete checks[day];
-  save("scheduleChecks",checks);
-  renderDay();
+  renderWeeklyReview();
 }
 
+function updateDayProgress(){
+  const date=selectedDate();
+  const day=new Date(date+"T12:00:00")
+    .toLocaleDateString("en-AU",{weekday:"long"});
+
+  const checks=getData("scheduleChecks",{});
+  const count=(checks[date]||[]).length;
+  const total=schedules[day].length;
+  const pct=Math.round(count/total*100);
+
+  document.getElementById("dayProgress").style.width=pct+"%";
+  document.getElementById("dayProgressText").textContent=
+    count+" of "+total+" activities completed · "+pct+"%";
+}
+
+function resetDay(){
+  const date=selectedDate();
+  const checks=getData("scheduleChecks",{});
+  delete checks[date];
+  save("scheduleChecks",checks);
+  renderDay();
+  renderWeeklyReview();
+}
+let reviewWeek=new Date();
+
+function changeWeek(amount){
+  reviewWeek.setDate(reviewWeek.getDate()+amount*7);
+  renderWeeklyReview();
+}
+
+function renderWeeklyReview(){
+  const monday=new Date(reviewWeek);
+  monday.setHours(12,0,0,0);
+  monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
+
+  const checks=getData("scheduleChecks",{});
+  let total=0,done=0;
+  let html="";
+
+  for(let i=0;i<7;i++){
+    const date=new Date(monday);
+    date.setDate(monday.getDate()+i);
+
+    const key=localDate(date);
+    const day=date.toLocaleDateString("en-AU",{weekday:"long"});
+    const completed=checks[key]||[];
+    const activities=schedules[day];
+
+    total+=activities.length;
+    done+=completed.length;
+
+    const pct=Math.round(completed.length/activities.length*100);
+
+    html+=`
+      <div class="phase">
+        <h3>${day} · ${date.toLocaleDateString("en-AU")}</h3>
+        <p>${completed.length} of ${activities.length} activities · ${pct}%</p>
+        <div class="progress">
+          <div style="width:${pct}%"></div>
+        </div>
+        <details>
+          <summary>See completed activities</summary>
+          ${completed.length ?
+            completed.map(i=>`<p>✅ ${activities[i][1]}</p>`).join("")
+            : "<p>No activities completed yet.</p>"}
+        </details>
+      </div>`;
+  }
+
+  document.getElementById("weekTitle").textContent=
+    monday.toLocaleDateString("en-AU",{day:"numeric",month:"short"})+
+    " – "+new Date(monday.getTime()+6*86400000)
+    .toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric"});
+
+  document.getElementById("weekDone").textContent=done+" / "+total;
+  document.getElementById("weekPercent").textContent=
+    Math.round(done/total*100)+"%";
+
+  document.getElementById("weekDays").innerHTML=html;
+}
 function renderPhases(){
   Object.keys(phaseTasks).forEach(id=>{
     const saved=getData("phaseChecks",{});
@@ -519,6 +635,9 @@ function resetHabits(){
 renderDay();
 renderPhases();
 renderHabits();
+  document.getElementById("dateSelect").value=localDate(new Date());
+renderDay();
+renderWeeklyReview();
 </script>
 </body>
 </html>
