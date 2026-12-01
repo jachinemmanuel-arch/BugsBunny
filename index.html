@@ -476,7 +476,13 @@ function getData(key,defaultValue){
   try{return JSON.parse(localStorage.getItem(key))||defaultValue}
   catch(e){return defaultValue}
 }
-function save(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function save(key,value){
+  localStorage.setItem(key,JSON.stringify(value));
+
+  if (typeof saveToCloud === "function") {
+    saveToCloud(key,value);
+  }
+}
 function showPage(id,button){
   if(id==="review") renderWeeklyReview();
   document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
