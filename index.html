@@ -675,22 +675,33 @@ renderWeeklyReview();
 </script>
 
 <script>
+
 const firebaseConfig = {
-  apiKey: "AIzaSyA4CdA6HmhwDqi-7oT4ehvgAAOH2r2QFh4",
+  apiKey: "AIzaSyA4CdA6HmhwDqi-7oT4ehvgAAOH2rQFh4",
   authDomain: "summer-flow.firebaseapp.com",
   projectId: "summer-flow",
   storageBucket: "summer-flow.firebasestorage.app",
   messagingSenderId: "527282190679",
-  appId: "1:527282190679:web:2e8e687330f6e57a6fa612",
-  measurementId: "G-33W5L9EZBT"
+  appId: "1:527282190679:web:2e8e687330f6e57a6fa612"
 };
 
 firebase.initializeApp(firebaseConfig);
 
 const auth = firebase.auth();
+const db = firebase.firestore();
 const provider = new firebase.auth.GoogleAuthProvider();
 
+const STUDENT_UID = "EdGZOyD7HUdKbD12XFZZMkhEvjX2";
 const PARENT_UID = "UDmiNywebQcxcuRrO6OlwsoQfDH3";
+
+const progressDoc = db
+  .collection("users")
+  .doc(STUDENT_UID)
+  .collection("progress")
+  .doc("main");
+
+let currentRole = null;
+let syncReady = false;
 
 function studentLogin() {
   auth.signInWithPopup(provider)
@@ -709,28 +720,101 @@ function logout() {
   auth.signOut();
 }
 
-auth.onAuthStateChanged(user => {
+function setReadOnly(readOnly) {
+  document.querySelectorAll('input[type="checkbox"]').forEach(el => {
+    el.disabled = readOnly;
+  });
+
+  document.querySelectorAll(
+    'button[onclick="resetDay()"], button[onclick="resetHabits()"]'
+  ).forEach(el => {
+    el.style.display = readOnly ? "none" : "";
+  });
+}
+
+async function loadCloudData(isParent) {
+  syncReady = false;
+
+  const snapshot = await progressDoc.get();
+
+  if (snapshot.exists) {
+    const data = snapshot.data();
+
+    ["scheduleChecks", "phaseChecks", "habitChecks"].forEach(key => {
+      if (data[key] !== undefined) {
+        localStorage.setItem(key, JSON.stringify(data[key]));
+      }
+    });
+  } else if (!isParent) {
+    await progressDoc.set({
+      scheduleChecks: getData("scheduleChecks", {}),
+      phaseChecks: getData("phaseChecks", {}),
+      habitChecks: getData("habitChecks", [])
+    });
+  }
+
+  renderDay();
+  renderPhases();
+  renderHabits();
+  renderWeeklyReview();
+
+  syncReady = !isParent;
+  setReadOnly(isParent);
+}
+
+async function saveToCloud(key, value) {
+  if (!syncReady || currentRole !== "student") return;
+
+  try {
+    await progressDoc.set({ [key]: value }, { merge: true });
+  } catch (error) {
+    console.error("Cloud save failed:", error);
+    alert("Couldn't sync your progress. Please check your connection.");
+  }
+}
+
+auth.onAuthStateChanged(async user => {
   const status = document.getElementById("loginStatus");
   const info = document.getElementById("accountInfo");
   const logoutButton = document.getElementById("logoutButton");
 
-  if (user) {
-    const isParent = user.uid === PARENT_UID;
+  syncReady = false;
+  currentRole = null;
 
-    status.textContent = isParent
-      ? "Signed in as Parent Viewer"
-      : "Signed in as Student";
-
-    info.textContent = "Your UID: " + user.uid;
-    logoutButton.style.display = "inline-block";
-
-    console.log("Firebase UID:", user.uid);
-  } else {
+  if (!user) {
     status.textContent = "Please sign in to continue.";
     info.textContent = "";
     logoutButton.style.display = "none";
+    setReadOnly(true);
+    return;
+  }
+
+  if (user.uid !== STUDENT_UID && user.uid !== PARENT_UID) {
+    alert("This account doesn't have SummerFlow access.");
+    await auth.signOut();
+    return;
+  }
+
+  currentRole = user.uid === STUDENT_UID ? "student" : "parent";
+
+  status.textContent = currentRole === "student"
+    ? "Signed in as Student"
+    : "Signed in as Parent Viewer";
+
+  info.textContent = "Your UID: " + user.uid;
+  logoutButton.style.display = "inline-block";
+
+  setReadOnly(true);
+
+  try {
+    await loadCloudData(currentRole === "parent");
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Couldn't load your cloud progress.";
+    alert("There was a problem loading your progress.");
   }
 });
+
 </script>
 </body>
 </html>
