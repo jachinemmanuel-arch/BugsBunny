@@ -99,6 +99,36 @@ header{align-items:flex-start;flex-direction:column}
 </aside>
 
 <main>
+  <div class="card" id="loginCard" style="margin-bottom:20px">
+  <h2>SummerFlow Login</h2>
+  <p id="loginStatus">Please sign in to continue.</p>
+
+  <button class="btn" onclick="studentLogin()">
+    Sign in with Google (Student)
+  </button>
+
+  <hr style="margin:20px 0">
+
+  <h3>Parent access</h3>
+  <input id="parentEmail" type="email"
+    placeholder="Parent email"
+    style="padding:12px;width:100%;margin-bottom:10px">
+
+  <input id="parentPassword" type="password"
+    placeholder="Parent password"
+    style="padding:12px;width:100%;margin-bottom:10px">
+
+  <button class="btn light" onclick="parentLogin()">
+    Parent sign in
+  </button>
+
+  <p id="accountInfo"></p>
+
+  <button class="btn light" id="logoutButton"
+    onclick="logout()" style="display:none">
+    Sign out
+  </button>
+</div>
 <header>
   <div>
     <h1 id="pageTitle">Summer Dashboard</h1>
@@ -256,6 +286,10 @@ header{align-items:flex-start;flex-direction:column}
 <footer>SummerFlow · Your holidays, organised.</footer>
 </main>
 </div>
+
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
 
 <script>
 const schedules = {
@@ -638,6 +672,65 @@ renderHabits();
   document.getElementById("dateSelect").value=localDate(new Date());
 renderDay();
 renderWeeklyReview();
+</script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA4CdA6HmhwDqi-7oT4ehvgAAOH2r2QFh4",
+  authDomain: "summer-flow.firebaseapp.com",
+  projectId: "summer-flow",
+  storageBucket: "summer-flow.firebasestorage.app",
+  messagingSenderId: "527282190679",
+  appId: "1:527282190679:web:2e8e687330f6e57a6fa612",
+  measurementId: "G-33W5L9EZBT"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const provider = new firebase.auth.GoogleAuthProvider();
+
+const PARENT_UID = "UDmiNywebQcxcuRrO6OlwsoQfDH3";
+
+function studentLogin() {
+  auth.signInWithPopup(provider)
+    .catch(error => alert(error.message));
+}
+
+function parentLogin() {
+  const email = document.getElementById("parentEmail").value;
+  const password = document.getElementById("parentPassword").value;
+
+  auth.signInWithEmailAndPassword(email, password)
+    .catch(error => alert(error.message));
+}
+
+function logout() {
+  auth.signOut();
+}
+
+auth.onAuthStateChanged(user => {
+  const status = document.getElementById("loginStatus");
+  const info = document.getElementById("accountInfo");
+  const logoutButton = document.getElementById("logoutButton");
+
+  if (user) {
+    const isParent = user.uid === PARENT_UID;
+
+    status.textContent = isParent
+      ? "Signed in as Parent Viewer"
+      : "Signed in as Student";
+
+    info.textContent = "Your UID: " + user.uid;
+    logoutButton.style.display = "inline-block";
+
+    console.log("Firebase UID:", user.uid);
+  } else {
+    status.textContent = "Please sign in to continue.";
+    info.textContent = "";
+    logoutButton.style.display = "none";
+  }
+});
 </script>
 </body>
 </html>
