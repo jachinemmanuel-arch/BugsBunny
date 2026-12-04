@@ -144,9 +144,9 @@ header{align-items:flex-start;flex-direction:column}
 
 <div class="grid">
   <div class="card">
-    <div class="stat-label">Study target</div>
-    <div class="stat-value">5–6 hrs</div>
-    <div class="stat-note">Daily Monday–Saturday</div>
+    <div class="stat-label">Studied today</div>
+    <div class="stat-value" id="studiedTodayValue">0 min</div>
+    <div class="stat-note" id="studiedTodayNote">Completed study activities</div>
   </div>
   <div class="card">
     <div class="stat-label">Gym</div>
@@ -171,9 +171,6 @@ header{align-items:flex-start;flex-direction:column}
     <div class="row">
       <h2 style="margin:0">Your daily schedule</h2>
       <input type="date" id="dateSelect" onchange="renderDay()">
-        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
-        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
-      </select>
     </div>
     <p class="subtitle">Tick each activity as you complete it. Your progress is saved.</p>
     <div id="daySchedule"></div>
@@ -492,6 +489,53 @@ function selectedDate() {
   return document.getElementById("dateSelect").value;
 }
 
+function getStudyMinutes(timeRange){
+  // Accepts schedule ranges such as "7:30–8:30", "7:30-8:30" or "7:30—8:30".
+  const match = String(timeRange).match(/^\s*(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$/);
+  if(!match) return 0;
+
+  const start = Number(match[1]) * 60 + Number(match[2]);
+  const end = Number(match[3]) * 60 + Number(match[4]);
+  return end > start ? end - start : 0;
+}
+
+function isStudyActivity(activity){
+  const name = String(activity).toLowerCase();
+
+  // Only count actual academic/study blocks, not travel, breaks or general routines.
+  return /(specialist|methods|physics|engineering|english|study|practice questions|practice|review|coursework|year 12 preview|weak topic|catch-up)/i.test(name)
+    && !/(travel|break|lunch|dinner|breakfast|free time|rest|gym|basketball|church|wind down|sleep|gaming|cooking|shower|pack up|get ready|prepare study materials|set up)/i.test(name);
+}
+
+function updateStudyTotal(){
+  const date = selectedDate();
+  if(!date) return;
+
+  const day = new Date(date + "T12:00:00")
+    .toLocaleDateString("en-AU",{weekday:"long"});
+  const activities = schedules[day] || [];
+  const checks = getData("scheduleChecks",{});
+  const completed = checks[date] || [];
+
+  const minutes = completed.reduce((sum,index)=>{
+    const item = activities[index];
+    if(!item || !isStudyActivity(item[1])) return sum;
+    return sum + getStudyMinutes(item[0]);
+  },0);
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  let display = "";
+  if(hours > 0) display += hours + (hours === 1 ? " hr" : " hrs");
+  if(remainingMinutes > 0) display += (display ? " " : "") + remainingMinutes + " min";
+  if(!display) display = "0 min";
+
+  const value = document.getElementById("studiedTodayValue");
+  const note = document.getElementById("studiedTodayNote");
+  if(value) value.textContent = display;
+  if(note) note.textContent = "From completed study activities";
+}
+
 function renderDay(){
   const date=selectedDate();
   if(!date) return;
@@ -517,6 +561,7 @@ function renderDay(){
   html+='</tbody></table></div>';
   document.getElementById("daySchedule").innerHTML=html;
   updateDayProgress();
+  updateStudyTotal();
 }
 
 function toggleSchedule(i,el){
