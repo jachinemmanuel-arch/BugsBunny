@@ -494,8 +494,16 @@ function getStudyMinutes(timeRange){
   const match = String(timeRange).match(/^\s*(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})\s*$/);
   if(!match) return 0;
 
-  const start = Number(match[1]) * 60 + Number(match[2]);
-  const end = Number(match[3]) * 60 + Number(match[4]);
+  const startHour = Number(match[1]);
+  const start = startHour * 60 + Number(match[2]);
+  let end = Number(match[3]) * 60 + Number(match[4]);
+
+  // The timetable uses a 12-hour clock without AM/PM.
+  // For example, "12:40–1:25" means 12:40 pm to 1:25 pm.
+  if (end <= start && startHour >= 12 && Number(match[3]) < 12) {
+    end += 12 * 60;
+  }
+
   return end > start ? end - start : 0;
 }
 
